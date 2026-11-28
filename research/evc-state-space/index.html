@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the three-dimensional EVC audience state model for the ReHear thesis.">
+  <title>E·V·C Audience State Space | ReHear</title>
+  <script id="figure-defaults" type="application/json">{"title":"E·V·C audience state space","labels":["Engagement","Evaluative Valence","Cognitive Clarity"],"example":[0.72,-0.65,0.68],"note":"The agent listens attentively, understands the explanation, and questions the evidence.","positive":"#1a37c8","negative":"#a2a7b3"}</script>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #182740;
+  --muted: #42536a;
+  --border: #d6dee9;
+  --paper: #fff;
+  --positive: #1a37c8;
+  --negative: #a2a7b3;
+  background: #f4f7fa;
+  color: var(--ink);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1340px; margin: 0 auto; padding: 3.5rem 2rem 2rem; }
+.page-header { display: flex; gap: 1.5rem; align-items: end; justify-content: space-between; margin: 0 0 1.8rem; }
+.eyebrow { font-size: .82rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--positive); margin: 0 0 .8rem; }
+h1 { font-size: clamp(2.2rem, 5.3vw, 4.2rem); letter-spacing: -.055em; line-height: .99; font-weight: 730; margin: 0 0 1rem; }
+.intro { color: var(--muted); font-size: 1.1rem; line-height: 1.5; margin: 0; }
+.text-link { color: #234d88; font-weight: 650; white-space: nowrap; text-underline-offset: .25em; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 385px); gap: 1rem; align-items: stretch; }
+.panel { background: var(--paper); border: 1px solid var(--border); border-radius: 14px; min-width: 0; }
+.figure { display: grid; grid-template-rows: auto 1fr auto; min-height: 530px; overflow: hidden; }
+.chart-toolbar, .figure-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; padding: .85rem 1.1rem; }
+.chart-toolbar { border-bottom: 1px solid #e7edf4; }
+.figure-footer { border-top: 1px solid #e7edf4; }
+.chart-toolbar p, .figure-footer p { color: var(--muted); margin: 0; font-size: .9rem; }
+#viewport { position: relative; overflow: hidden; min-height: 435px; width: 100%; isolation: isolate; cursor: grab; touch-action: none; }
+#viewport:active { cursor: grabbing; }
+#viewport:focus-visible { outline: 3px solid #507bd2; outline-offset: -3px; }
+#viewport canvas, #overlay { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#overlay { pointer-events: none; }
+.controls { padding: 1.25rem 1.3rem 1.35rem; }
+h2, h3 { margin: 0; line-height: 1.2; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; margin: 1.45rem 0 .65rem; }
+.formula { font-size: 1.22rem; margin: .65rem 0 .1rem; font-family: Georgia, serif; }
+#coordinates { margin: .25rem 0 1.25rem; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+.axis-control { margin-bottom: 1.05rem; color: var(--axis); }
+.axis-control { --axis: var(--positive); --tint: #eef1fc; }
+label { display: flex; align-items: center; gap: .55rem; font-weight: 700; }
+.axis-icon { display: inline-grid; place-items: center; background: var(--tint); border-radius: 6px; width: 1.8rem; height: 1.8rem; }
+output { margin-left: auto; min-width: 2.9em; text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--axis); margin: .5rem 0 .35rem; cursor: pointer; }
+.domain { display: flex; justify-content: space-between; gap: .65rem; color: var(--muted); font-size: .8rem; }
+button { border: 1px solid var(--border); background: #fff; color: var(--ink); border-radius: 7px; padding: .58rem .75rem; font: inherit; font-size: .9rem; font-weight: 650; text-align: left; cursor: pointer; }
+button:hover { border-color: #7993b6; background: #f1f5fc; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #507bd2; outline-offset: 3px; }
+button:disabled { opacity: .68; cursor: default; }
+button[aria-pressed="true"] { border-color: var(--positive); background: #eef1fc; color: var(--positive); }
+.presets { display: flex; flex-wrap: wrap; gap: .4rem; }
+.primary { background: #1835bb; border-color: #1835bb; color: #fff; }
+.primary:hover { background: #193965; color: #fff; }
+#status { color: var(--muted); font-size: .92rem; min-height: 1.2em; margin: .65rem 0 0; }
+@media (max-width: 850px) {
+  main { padding: 2rem 1rem; }
+  .page-header { align-items: start; flex-direction: column; gap: .65rem; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .figure { min-height: 425px; }
+  #viewport { min-height: clamp(300px, 69vw, 425px); }
+}
+
+.example-note { margin: .8rem 0 0; padding: .78rem .9rem; border-radius: 8px; background: #f3f4f6; color: #37465f; font-size: .95rem; line-height: 1.5; }
+.editor { margin-top: 1rem; padding: 1rem 1.25rem; }
+.editor summary { width: fit-content; cursor: pointer; font-weight: 700; }
+.editor summary:focus-visible { outline: 3px solid #507bd2; outline-offset: 4px; }
+.editor form { margin-top: .9rem; }
+.editor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+.editor label { display: grid; align-content: start; gap: .4rem; font-size: .92rem; }
+.editor input, .editor textarea { display: block; width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--ink); padding: .52rem .65rem; font: inherit; }
+.editor input[type=color] { width: 4.4rem; min-height: 2.45rem; padding: .25rem; }
+.editor textarea { resize: vertical; min-height: 4.4rem; }
+.editor .wide { grid-column: 1 / -1; }
+.editor-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.editor-help { color: var(--muted); font-size: .92rem; margin: .8rem 0; line-height: 1.5; }
+.graph-help { display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
+.graph-help span { white-space: nowrap; }
+@media (max-width: 600px) {
+  .editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .editor .wide { grid-column: auto; }
+}
+</style>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module">
+const viewport = document.querySelector("#viewport");
+const overlay = document.querySelector("#overlay");
+const instructions = document.querySelector("#plot-instructions");
+const status = document.querySelector("#status");
+const inputs = [...document.querySelectorAll("input[type=range]")];
+const presetButtons = [...document.querySelectorAll("[data-example]")];
+
+const defaultConfig = JSON.parse(document.querySelector("#figure-defaults").textContent);
+const settings = document.querySelector("#figure-settings");
+const settingsKey = "rehear-evc-state-space-settings-v1";
+let config = loadSettings();
+const ink = "#182740";
+const guideColor = "#718198";
+const defaultCamera = [4.6, 3.7, 5.7];
+const examples = {
+  reference: [...config.example],
+  confused: [0.55, 0.02, -0.58],
+};
+const dimensions = [
+  { id: "E", unit: [1, 0, 0] },
+  { id: "V", unit: [0, 1, 0] },
+  { id: "C", unit: [0, 0, 1] },
+];
+
+let threeView = null;
+let width = 0;
+let height = 0;
+const initialAngles = {
+  yaw: Math.atan2(defaultCamera[0], defaultCamera[2]),
+  pitch: Math.atan2(defaultCamera[1], Math.hypot(defaultCamera[0], defaultCamera[2])),
+  zoom: 1,
+};
+const vectorView = { ...initialAngles };
+let dragStart = null;
+
+const signed = value => (value < 0 ? "−" : value > 0 ? "+" : "") + Math.abs(value).toFixed(2);
+const coordinates = state => "(" + state.map(signed).join(", ") + ")";
+const readState = () => inputs.map(input => input.valueAsNumber);
+const scalePoint = (point, value) => point.map(axis => axis * value);
+
+function makeViewGeometry([E, V, C]) {
+  const point = [E, V, C];
+  const foot = [E, V, 0];
+  const intercepts = [[E, 0, 0], [0, V, 0], [0, 0, C]];
+  return {point, foot, intercepts, guides: [[point, foot], [foot, intercepts[0]], [foot, intercepts[1]]]};
+}
+
+const cameraDistance = Math.hypot(...defaultCamera);
+
+function focalLength() {
+  return Math.min(width / 3.2, height / 2.55) * cameraDistance;
+}
+
+function fallbackProject([E, V, C]) {
+  const { yaw, pitch, zoom } = vectorView;
+  const horizontal = Math.cos(yaw) * E - Math.sin(yaw) * V;
+  const depthInPlane = Math.sin(yaw) * E + Math.cos(yaw) * V;
+  const vertical = Math.cos(pitch) * C - Math.sin(pitch) * depthInPlane;
+  const depth = cameraDistance - Math.cos(pitch) * depthInPlane - Math.sin(pitch) * C;
+  const perspective = focalLength() * zoom / depth;
+  return [width / 2 + horizontal * perspective, height / 2 - vertical * perspective];
+}
+
+function changeView(yaw = 0, pitch = 0, zoomFactor = 1) {
+  if (threeView) { threeView.rotate(yaw, pitch, zoomFactor); return; }
+  vectorView.yaw += yaw;
+  vectorView.pitch = Math.max(-1.50, Math.min(1.50, vectorView.pitch + pitch));
+  vectorView.zoom = Math.max(.72, Math.min(1.40, vectorView.zoom * zoomFactor));
+  showPlot();
+}
+
+function svgLine([x1, y1], [x2, y2], color, weight, dash = false) {
+  return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+    '" stroke="' + color + '" stroke-width="' + weight + '"' + (dash ? ' stroke-dasharray="5 6"' : "") + '/>';
+}
+
+function svgCircle([x, y], radius, color) {
+  return '<circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="' + color + '"/>';
+}
+
+function svgLabel([x, y], label, color, anchor = "start") {
+  const margin = 16;
+  const labelWidth = label.length * 9;
+  const offsetX = anchor === "end" ? labelWidth : 0;
+  const limitX = width - margin - (anchor === "start" ? labelWidth : 0);
+  return '<text x="' + Math.max(margin + offsetX, Math.min(limitX, x)) + '" y="' +
+    Math.max(20, Math.min(height - 10, y)) + '" text-anchor="' + anchor + '" fill="' + color +
+    '" stroke="white" stroke-width="5" stroke-linejoin="round" paint-order="stroke"' +
+    ' font-family="Segoe UI,Arial,sans-serif" font-size="17" font-weight="700">' + label + '</text>';
+}
+
+function showPlot() {
+  if (!width || !height) return;
+  const geometry = makeViewGeometry(readState());
+  const project = threeView?.project ?? fallbackProject;
+  const origin = project([0, 0, 0]);
+  const marker = project(geometry.point);
+  const gradients = [];
+  const lines = [];
+  for (const { id, unit } of dimensions) {
+    const negative = project(scalePoint(unit, -1));
+    gradients.push('<linearGradient id="negative-' + id + '" gradientUnits="userSpaceOnUse" x1="' + origin[0] + '" y1="' + origin[1] + '" x2="' + negative[0] + '" y2="' + negative[1] + '"><stop offset="0" stop-color="' + config.positive + '" stop-opacity=".62"/><stop offset=".72" stop-color="' + config.negative + '"/><stop offset="1" stop-color="' + config.negative + '"/></linearGradient>');
+    lines.push(svgLine(origin, negative, 'url(#negative-' + id + ')', 2));
+    const positive = project(scalePoint(unit, 1.08));
+    const length = Math.hypot(positive[0] - origin[0], positive[1] - origin[1]);
+    if (length < 8) continue;
+    const dx = (positive[0] - origin[0]) / length;
+    const dy = (positive[1] - origin[1]) / length;
+    lines.push(svgLine(origin, positive, config.positive, 2.6));
+    for (const side of [-1, 1]) {
+      lines.push(svgLine(positive, [positive[0] - dx * 9 + side * dy * 4, positive[1] - dy * 9 - side * dx * 4], config.positive, 2.6));
+    }
+    lines.push(svgLabel([positive[0] + dx * 12 + (id === "C" ? 10 : 0), positive[1] + dy * 12 + 5], id + " +1", config.positive, dx < -.24 ? "end" : "start"));
+    lines.push(svgLabel([negative[0] - dx * 10 + (id === "C" ? 10 : 0), negative[1] - dy * 10 + 5], id + " −1", "#586477", dx > .24 ? "end" : "start"));
+  }
+  for (const [a, b] of geometry.guides) lines.push(svgLine(project(a), project(b), guideColor, 1.35, true));
+  lines.push(svgCircle(project(geometry.foot), 3, guideColor), svgCircle(origin, 3, ink));
+  lines.push(svgLabel([origin[0] - 9, origin[1] + 20], "0", ink, "end"));
+  lines.push(svgCircle(marker, 9, "#ffffff"), svgCircle(marker, 6.5, config.positive));
+  lines.push(svgLabel([marker[0] + 12, marker[1] - 9], "Aᵢ,ₜ", config.positive));
+  overlay.innerHTML = "<defs>" + gradients.join("") + "</defs>" + lines.join("");
+}
+
+function resize() {
+  width = viewport.clientWidth;
+  height = viewport.clientHeight;
+  if (!width || !height) return;
+  overlay.setAttribute("viewBox", "0 0 " + width + " " + height);
+  threeView?.resize();
+  showPlot();
+}
+
+function syncState() {
+  const state = readState();
+  document.querySelector("#coordinates").textContent = coordinates(state);
+  for (const [i, input] of inputs.entries()) {
+    document.querySelector('output[for="' + input.id + '"]').textContent = signed(state[i]);
+  }
+  for (const button of presetButtons) {
+    const example = examples[button.dataset.example];
+    button.setAttribute("aria-pressed", String(example.every((value, i) => value === state[i])));
+  }
+  document.querySelector("#example-note").hidden = !config.example.every((v, i) => v === state[i]);
+  showPlot();
+}
+
+async function initializeThree() {
+  try {
+    const [THREE, { OrbitControls }] = await Promise.all([
+      import("three"), import("three/addons/controls/OrbitControls.js"),
+    ]);
+    const camera = new THREE.PerspectiveCamera(35, 1, .1, 60);
+    camera.position.fromArray(defaultCamera);
+    const orbit = new OrbitControls(camera, viewport);
+    orbit.enablePan = false;
+    orbit.enableZoom = false;
+    orbit.rotateSpeed = .65;
+    const world = ([E, V, C]) => new THREE.Vector3(E, C, V);
+    orbit.update();
+    orbit.saveState();
+    threeView = {
+      rotate(yaw, pitch, zoomFactor) {
+        const spherical = new THREE.Spherical().setFromVector3(camera.position);
+        spherical.theta += yaw;
+        spherical.phi = Math.max(.075, Math.min(Math.PI - .075, spherical.phi - pitch));
+        camera.position.setFromSpherical(spherical);
+        camera.zoom = THREE.MathUtils.clamp(camera.zoom * zoomFactor, .72, 1.4);
+        camera.updateProjectionMatrix();
+        orbit.update();
+        showPlot();
+      },
+      resize() {
+        camera.aspect = width / height;
+        camera.fov = 2 * Math.atan(height / (2 * focalLength())) * 180 / Math.PI;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+      },
+      project(value) {
+        const p = world(value).project(camera);
+        return [(p.x + 1) * width / 2, (1 - p.y) * height / 2];
+      },
+      reset() { orbit.reset(); showPlot(); },
+    };
+    orbit.addEventListener("change", () => { camera.updateMatrixWorld(); showPlot(); });
+    viewport.dataset.renderer = "three";
+    resize();
+  } catch {
+    viewport.dataset.renderer = "vector";
+    showPlot();
+  }
+}
+
+async function exportFigure() {
+  const button = document.querySelector("#export");
+  const labelOffset = 88;
+  if (!width || !height) return;
+  button.disabled = true;
+  try {
+    const factor = 3;
+    const result = document.createElement("canvas");
+    result.width = width * factor;
+    result.height = (height + labelOffset) * factor;
+    const context = result.getContext("2d");
+    context.scale(factor, factor);
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height + labelOffset);
+    context.fillStyle = ink;
+    context.font = "bold 22px Segoe UI, Arial";
+    context.fillText(config.title, 22, 33, width - 44);
+    context.font = "15px Segoe UI, Arial";
+    const state = readState();
+    context.fillText("Illustrative Aᵢ,ₜ = " + coordinates(state) + " · Scale −1 to +1", 22, 57);
+    const copy = overlay.cloneNode(true);
+    copy.setAttribute("width", width);
+    copy.setAttribute("height", height);
+    const uri = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], {type: "image/svg+xml"}));
+    try {
+      const labels = new Image();
+      labels.src = uri;
+      await labels.decode();
+      context.drawImage(labels, 0, labelOffset);
+    } finally {
+      URL.revokeObjectURL(uri);
+    }
+    const png = await new Promise(resolve => result.toBlob(resolve, "image/png"));
+    if (!png) throw Error("No image returned");
+    const fileUrl = URL.createObjectURL(png);
+    const link = document.createElement("a");
+    link.href = fileUrl;
+    link.download = "rehear-figure-06-evc-state-space.png";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+    status.textContent = "Figure PNG downloaded.";
+  } catch {
+    status.textContent = "The PNG could not be exported. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+for (const input of inputs) input.addEventListener("input", syncState);
+for (const button of presetButtons) button.addEventListener("click", () => {
+  examples[button.dataset.example].forEach((value, i) => { inputs[i].value = value; });
+  syncState();
+});
+document.querySelector("#reset").addEventListener("click", () => {
+  if (threeView) threeView.reset();
+  else { Object.assign(vectorView, initialAngles); showPlot(); }
+});
+viewport.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  viewport.focus({preventScroll:true});
+  if (threeView) return;
+  viewport.setPointerCapture(event.pointerId);
+  dragStart = [event.clientX, event.clientY];
+});
+viewport.addEventListener("pointermove", event => {
+  if (!dragStart || threeView) return;
+  changeView((dragStart[0] - event.clientX) * .008, (event.clientY - dragStart[1]) * .008);
+  dragStart = [event.clientX, event.clientY];
+});
+viewport.addEventListener("lostpointercapture", () => { dragStart = null; });
+viewport.addEventListener("wheel", event => {
+  if (document.activeElement !== viewport) return;
+  event.preventDefault();
+  changeView(0, 0, event.deltaY < 0 ? 1.075 : 1 / 1.075);
+}, { passive: false });
+viewport.addEventListener("keydown", event => {
+  const steppers = {
+    ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowDown: [0, -.12], ArrowUp: [0, .12],
+    "+": [0, 0, 1.12], "=": [0, 0, 1.12], "-": [0, 0, 1 / 1.12],
+  };
+  if (!steppers[event.key]) return;
+  event.preventDefault();
+  changeView(...steppers[event.key]);
+});
+document.querySelector("#export").addEventListener("click", exportFigure);
+function normalize(source) {
+  const validColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+  const nonempty = (value, fallback, limit) => typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : fallback;
+  return {
+    title: nonempty(source?.title, defaultConfig.title, 70),
+    labels: defaultConfig.labels.map((label, i) => nonempty(source?.labels?.[i], label, 35)),
+    example: defaultConfig.example.map((fallback, i) => {
+      const v = source?.example?.[i];
+      return typeof v === "number" && Number.isFinite(v) ? Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100 : fallback;
+    }),
+    note: nonempty(source?.note, defaultConfig.note, 240),
+    positive: validColor(source?.positive) ? source.positive : defaultConfig.positive,
+    negative: validColor(source?.negative) ? source.negative : defaultConfig.negative,
+  };
+}
+
+function loadSettings() {
+  try { return normalize(JSON.parse(localStorage.getItem(settingsKey))); }
+  catch { return normalize(defaultConfig); }
+}
+
+function paintSettings() {
+  document.querySelector("h1").textContent = config.title;
+  document.title = config.title + " | ReHear";
+  config.labels.forEach((label, i) => {
+    document.querySelectorAll("[data-axis-name]")[i].textContent = label;
+    settings.elements["axis" + i].value = label;
+  });
+  for (const field of ["title", "note", "positive", "negative"]) settings.elements[field].value = config[field];
+  document.querySelector("#example-note").textContent = config.note;
+  document.documentElement.style.setProperty("--positive", config.positive);
+  document.documentElement.style.setProperty("--negative", config.negative);
+  examples.reference = [...config.example];
+}
+
+function readSettingsForm() {
+  return normalize({
+    title: settings.elements.title.value,
+    labels: [0, 1, 2].map(i => settings.elements["axis" + i].value),
+    note: settings.elements.note.value,
+    positive: settings.elements.positive.value,
+    negative: settings.elements.negative.value,
+    example: readState(),
+  });
+}
+
+settings.addEventListener("submit", event => {
+  event.preventDefault();
+  config = readSettingsForm();
+  paintSettings();
+  syncState();
+  try {
+    localStorage.setItem(settingsKey, JSON.stringify(config));
+    status.textContent = "Changes saved on this browser.";
+  } catch {
+    status.textContent = "Settings updated for this visit. Download the edited HTML to keep a copy.";
+  }
+});
+
+document.querySelector("#download-source").addEventListener("click", () => {
+  if (!settings.reportValidity()) return;
+  const copy = document.documentElement.cloneNode(true);
+  copy.querySelector("#figure-defaults").textContent = JSON.stringify(readSettingsForm()).replace(/</g, "\\u003c");
+  copy.querySelector("#overlay").replaceChildren();
+  copy.querySelector("#editor").removeAttribute("open");
+  copy.querySelector("#status").textContent = "";
+  copy.querySelector("#viewport").removeAttribute("data-renderer");
+  const blob = new Blob(["<!doctype html>\n", copy.outerHTML], {type: "text/html;charset=utf-8"});
+  const uri = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = uri;
+  link.download = "ReHear-EVC-State-Space.html";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(uri), 1000);
+  status.textContent = "Editable HTML downloaded with the current settings.";
+});
+
+document.querySelector("#restore-settings").addEventListener("click", () => {
+  config = normalize(defaultConfig);
+  paintSettings();
+  config.example.forEach((value, i) => { inputs[i].value = value; });
+  syncState();
+  try { localStorage.removeItem(settingsKey); } catch {}
+  status.textContent = "Default settings restored.";
+});
+
+paintSettings();
+config.example.forEach((value, i) => { inputs[i].value = value; });
+new ResizeObserver(resize).observe(viewport);
+resize();
+syncState();
+void initializeThree();
+</script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">ReHear thesis</p>
+        <h1>E·V·C audience state space</h1>
+        <p class="intro">One point represents one AI audience agent at a given utterance.</p>
+      </div>
+      <a class="text-link" href="https://github.com/boracles/boracles.github.io/edit/main/research/evc-state-space/index.html">Edit source on GitHub</a>
+    </header>
+    <div class="layout">
+      <section class="panel figure" aria-label="Audience state plot">
+        <div class="chart-toolbar">
+          <p id="plot-instructions">Drag or use arrow keys to rotate · Scroll to zoom</p>
+          <button id="reset" type="button">Reset view</button>
+        </div>
+        <div id="viewport" aria-label="Three-dimensional coordinate plot of engagement, evaluative valence and cognitive clarity" aria-describedby="plot-instructions" tabindex="0">
+          <svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+        </div>
+        <div class="figure-footer">
+          <p class="graph-help"><span>Axes −1 to +1</span><span>Dashed lines show coordinates</span></p>
+          <button id="export" class="primary" type="button">Download figure PNG</button>
+        </div>
+      </section>
+      <section class="panel controls" aria-labelledby="controls-heading">
+        <h2 id="controls-heading">Audience state</h2>
+        <p class="formula">A<sub>i,t</sub> = (E<sub>i,t</sub>, V<sub>i,t</sub>, C<sub>i,t</sub>)</p>
+        <p id="coordinates" aria-live="polite">(+0.20, +0.34, +0.67)</p>
+        <div class="axis-control engagement">
+          <label for="engagement"><span class="axis-icon">E</span><span data-axis-name>Engagement</span><output for="engagement">+0.20</output></label>
+          <input id="engagement" type="range" min="-1" max="1" step=".01" value=".20">
+          <div class="domain"><span>Lower attention</span><span>Sustained attention</span></div>
+        </div>
+        <div class="axis-control valence">
+          <label for="valence"><span class="axis-icon">V</span><span data-axis-name>Evaluative Valence</span><output for="valence">+0.34</output></label>
+          <input id="valence" type="range" min="-1" max="1" step=".01" value=".34">
+          <div class="domain"><span>Negative appraisal</span><span>Positive appraisal</span></div>
+        </div>
+        <div class="axis-control clarity">
+          <label for="clarity"><span class="axis-icon">C</span><span data-axis-name>Cognitive Clarity</span><output for="clarity">+0.67</output></label>
+          <input id="clarity" type="range" min="-1" max="1" step=".01" value=".67">
+          <div class="domain"><span>Lower understanding</span><span>Clear understanding</span></div>
+        </div>
+        <p class="example-note" id="example-note"></p>
+        <h3>Illustrative states</h3>
+        <div class="presets" aria-label="Illustrative state presets">
+          <button type="button" data-example="reference" aria-pressed="true">Figure 6 example</button>
+          <button type="button" data-example="confused" aria-pressed="false">Attentive but confused</button>
+        </div>
+      </section>
+    </div>
+    <details class="panel editor" id="editor">
+      <summary>Edit figure</summary>
+      <form id="figure-settings">
+        <div class="editor-grid">
+          <label class="wide">Figure title<input name="title" required maxlength="70"></label>
+          <label>E label<input name="axis0" required maxlength="35"></label>
+          <label>V label<input name="axis1" required maxlength="35"></label>
+          <label>C label<input name="axis2" required maxlength="35"></label>
+          <label>Positive axes<input type="color" name="positive"></label>
+          <label>Negative axis ends<input type="color" name="negative"></label>
+          <label class="wide">Example description<textarea name="note" required maxlength="240" rows="2"></textarea></label>
+        </div>
+        <p class="editor-help">Set the example coordinates with the three sliders. Save keeps the current settings in this browser. Download editable HTML to use or host the edited copy elsewhere.</p>
+        <div class="editor-actions">
+          <button class="primary" type="submit">Save changes</button>
+          <button type="button" id="download-source">Download editable HTML</button>
+          <button type="button" id="restore-settings">Restore defaults</button>
+        </div>
+      </form>
+    </details>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>
