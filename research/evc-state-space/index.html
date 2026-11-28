@@ -214,7 +214,7 @@ function showPlot() {
       lines.push(svgLine(positive, [positive[0] - dx * 9 + side * dy * 4, positive[1] - dy * 9 - side * dx * 4], config.positive, 2.6));
     }
     lines.push(svgLabel([positive[0] + dx * 12 + (id === "C" ? 10 : 0), positive[1] + dy * 12 + 5], id + " +1", config.positive, dx < -.24 ? "end" : "start"));
-    lines.push(svgLabel([negative[0] - dx * 10 + (id === "C" ? 10 : 0), negative[1] - dy * 10 + 5], id + " −1", "#586477", dx > .24 ? "end" : "start"));
+    lines.push(svgLabel([negative[0] - dx * 10 + (id === "C" ? 10 : 0), negative[1] - dy * 10 + 5], "−1", "#586477", dx > .24 ? "end" : "start"));
   }
   for (const [a, b] of geometry.guides) lines.push(svgLine(project(a), project(b), guideColor, 1.35, true));
   lines.push(svgCircle(project(geometry.foot), 3, guideColor), svgCircle(origin, 3, ink));
