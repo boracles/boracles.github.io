@@ -150,12 +150,16 @@ function focalLength() {
   return Math.min(width / 3.2, height / 2.55) * cameraDistance;
 }
 
-function fallbackProject([E, V, C]) {
-  const { yaw, pitch, zoom } = vectorView;
+function fallbackProject(state) {
+  return projectState(state, vectorView);
+}
+
+function projectState([E, V, C], { yaw, pitch, zoom }) {
   const horizontal = Math.cos(yaw) * E - Math.sin(yaw) * V;
   const depthInPlane = Math.sin(yaw) * E + Math.cos(yaw) * V;
   const vertical = Math.cos(pitch) * C - Math.sin(pitch) * depthInPlane;
-  const depth = cameraDistance - Math.cos(pitch) * depthInPlane - Math.sin(pitch) * C;
+  // Height stays out of the perspective denominator so C-parallel lines stay vertical.
+  const depth = cameraDistance - Math.cos(pitch) * depthInPlane;
   const perspective = focalLength() * zoom / depth;
   return [width / 2 + horizontal * perspective, height / 2 - vertical * perspective];
 }
@@ -275,7 +279,6 @@ async function initializeThree() {
     orbit.enablePan = false;
     orbit.enableZoom = false;
     orbit.rotateSpeed = .65;
-    const world = ([E, V, C]) => new THREE.Vector3(E, C, V);
     orbit.update();
     orbit.saveState();
     threeView = {
@@ -296,8 +299,12 @@ async function initializeThree() {
         camera.updateMatrixWorld();
       },
       project(value) {
-        const p = world(value).project(camera);
-        return [(p.x + 1) * width / 2, (1 - p.y) * height / 2];
+        const { x, y, z } = camera.position;
+        return projectState(value, {
+          yaw: Math.atan2(x, z),
+          pitch: Math.atan2(y, Math.hypot(x, z)),
+          zoom: camera.zoom,
+        });
       },
       reset() { orbit.reset(); showPlot(); },
     };
