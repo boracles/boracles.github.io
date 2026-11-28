@@ -27,7 +27,7 @@ main { max-width: 1340px; margin: 0 auto; padding: 3.5rem 2rem 2rem; }
 h1 { font-size: clamp(2.2rem, 5.3vw, 4.2rem); letter-spacing: -.055em; line-height: .99; font-weight: 730; margin: 0 0 1rem; }
 .intro { color: var(--muted); font-size: 1.1rem; line-height: 1.5; margin: 0; }
 .text-link { color: #234d88; font-weight: 650; white-space: nowrap; text-underline-offset: .25em; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 385px); gap: 1rem; align-items: stretch; }
+.layout { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 385px); gap: 1rem; align-items: stretch; }
 .panel { background: var(--paper); border: 1px solid var(--border); border-radius: 14px; min-width: 0; }
 .figure { display: grid; grid-template-rows: auto 1fr auto; min-height: 530px; overflow: hidden; }
 .chart-toolbar, .figure-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; padding: .85rem 1.1rem; }
@@ -82,8 +82,9 @@ button[aria-pressed="true"] { border-color: var(--positive); background: #eef1fc
 .editor .wide { grid-column: 1 / -1; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
 .editor-help { color: var(--muted); font-size: .92rem; margin: .8rem 0; line-height: 1.5; }
-.graph-help { display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
-.graph-help span { white-space: nowrap; }
+.example-leader { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 2; pointer-events: none; }
+.example-note strong { display: block; margin-bottom: .25rem; color: var(--ink); }
+.example-note p { margin: 0; }
 @media (max-width: 600px) {
   .editor-grid { grid-template-columns: minmax(0, 1fr); }
   .editor .wide { grid-column: auto; }
@@ -95,6 +96,9 @@ button[aria-pressed="true"] { border-color: var(--positive); background: #eef1fc
   <script type="module">
 const viewport = document.querySelector("#viewport");
 const overlay = document.querySelector("#overlay");
+const layout = document.querySelector(".layout");
+const exampleNote = document.querySelector("#example-note");
+const exampleLeader = document.querySelector("#example-leader");
 const instructions = document.querySelector("#plot-instructions");
 const status = document.querySelector("#status");
 const inputs = [...document.querySelectorAll("input[type=range]")];
@@ -214,6 +218,27 @@ function showPlot() {
   lines.push(svgCircle(marker, 9, "#ffffff"), svgCircle(marker, 6.5, config.positive));
   lines.push(svgLabel([marker[0] + 12, marker[1] - 9], "Aᵢ,ₜ", config.positive));
   overlay.innerHTML = "<defs>" + gradients.join("") + "</defs>" + lines.join("");
+  drawExampleLeader(marker);
+}
+
+function drawExampleLeader([x, y]) {
+  const plot = viewport.getBoundingClientRect();
+  const box = exampleNote.getBoundingClientRect();
+  const panel = layout.getBoundingClientRect();
+  if (exampleNote.hidden || box.left <= plot.right || x < 8 || x > plot.width - 8 || y < 8 || y > plot.height - 8) {
+    exampleLeader.removeAttribute("d");
+    return;
+  }
+
+  const startX = plot.left - panel.left + x;
+  const startY = plot.top - panel.top + y;
+  const endX = box.left - panel.left;
+  const endY = box.top - panel.top + 20;
+  const distance = Math.hypot(endX - startX, endY - startY);
+  const offset = 7 / distance;
+  const x0 = startX + (endX - startX) * offset;
+  const y0 = startY + (endY - startY) * offset;
+  exampleLeader.setAttribute("d", "M " + x0 + " " + y0 + " L " + endX + " " + endY);
 }
 
 function resize() {
@@ -235,7 +260,7 @@ function syncState() {
     const example = examples[button.dataset.example];
     button.setAttribute("aria-pressed", String(example.every((value, i) => value === state[i])));
   }
-  document.querySelector("#example-note").hidden = !config.example.every((v, i) => v === state[i]);
+  exampleNote.hidden = !config.example.every((v, i) => v === state[i]);
   showPlot();
 }
 
@@ -399,7 +424,7 @@ function paintSettings() {
     settings.elements["axis" + i].value = label;
   });
   for (const field of ["title", "note", "positive", "negative"]) settings.elements[field].value = config[field];
-  document.querySelector("#example-note").textContent = config.note;
+  document.querySelector("#example-description").textContent = config.note;
   document.documentElement.style.setProperty("--positive", config.positive);
   document.documentElement.style.setProperty("--negative", config.negative);
   examples.reference = [...config.example];
@@ -434,6 +459,7 @@ document.querySelector("#download-source").addEventListener("click", () => {
   const copy = document.documentElement.cloneNode(true);
   copy.querySelector("#figure-defaults").textContent = JSON.stringify(readSettingsForm()).replace(/</g, "\\u003c");
   copy.querySelector("#overlay").replaceChildren();
+  copy.querySelector("#example-leader").removeAttribute("d");
   copy.querySelector("#editor").removeAttribute("open");
   copy.querySelector("#status").textContent = "";
   copy.querySelector("#viewport").removeAttribute("data-renderer");
@@ -475,6 +501,7 @@ void initializeThree();
       <a class="text-link" href="https://github.com/boracles/boracles.github.io/edit/main/research/evc-state-space/index.html">Edit source on GitHub</a>
     </header>
     <div class="layout">
+      <svg class="example-leader" aria-hidden="true"><path id="example-leader" fill="none" stroke="#5368b7" stroke-width="1.65" vector-effect="non-scaling-stroke"/></svg>
       <section class="panel figure" aria-label="Audience state plot">
         <div class="chart-toolbar">
           <p id="plot-instructions">Drag or use arrow keys to rotate · Scroll to zoom</p>
@@ -484,7 +511,7 @@ void initializeThree();
           <svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
         </div>
         <div class="figure-footer">
-          <p class="graph-help"><span>Axes −1 to +1</span><span>Dashed lines show coordinates</span></p>
+          <p>Axes −1 to +1</p>
           <button id="export" class="primary" type="button">Download figure PNG</button>
         </div>
       </section>
@@ -507,7 +534,7 @@ void initializeThree();
           <input id="clarity" type="range" min="-1" max="1" step=".01" value=".67">
           <div class="domain"><span>Lower understanding</span><span>Clear understanding</span></div>
         </div>
-        <p class="example-note" id="example-note"></p>
+        <div class="example-note" id="example-note"><strong>Example state Aᵢ,ₜ</strong><p id="example-description"></p></div>
         <h3>Illustrative states</h3>
         <div class="presets" aria-label="Illustrative state presets">
           <button type="button" data-example="reference" aria-pressed="true">Figure 6 example</button>
